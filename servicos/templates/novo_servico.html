@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block 'head' %}
+<link rel="stylesheet" href="{% static 'clientes/css/clientes.css' %}">
+<link rel="stylesheet" href="{% static 'clientes/css/marcar_consulta.css' %}">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+{% endblock %}
+
+{% block 'dashboard' %}
+<div class="container marcar-consulta-form mt-5">
+    <h1 class="form-title">🩺 Marcar Consulta</h1>
+
+    <form id="form-servico" method="POST">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        <div class="form-group">
+            <label for="id_cliente">👤 Paciente/Cliente:</label>
+            {{ form.cliente }}
+        </div>
+
+        <div class="form-group">
+            <label for="id_medico">👨‍⚕️ Médico:</label>
+            {{ form.medico }}
+        </div>
+
+        <div class="form-group">
+            <label for="id_data_agendada">📅 Data:</label>
+            {{ form.data_agendada }}
+        </div>
+
+        <div class="form-group">
+            <label for="id_horario">⏰ Horário:</label>
+            {{ form.horario }}
+        </div>
+
+        <div class="form-group">
+            <label for="id_categoria_consulta">📌 Categoria:</label>
+            {{ form.categoria_consulta }}
+        </div>
+
+        <div class="form-group">
+            <label for="id_local">📍 Local:</label>
+            {{ form.local }}
+        </div>
+
+        <div class="form-group">
+            <label for="id_titulo">📝 Título da Consulta:</label>
+            {{ form.titulo }}
+        </div>
+
+        <div class="form-group">
+            <label for="id_preco">💰 Valor da Consulta:</label>
+            {{ form.preco }}
+        </div>
+
+        <div class="form-group">
+            <label for="id_servicos_adicionais">➕ Serviços Adicionais:</label>
+            {{ form.servicos_adicionais }}
+        </div>
+
+        <button type="submit" class="btn btn-success mt-4">💾 Salvar Consulta</button>
+    </form>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const form = document.getElementById("form-servico");
+
+    form.addEventListener("submit", function(e) {
+        e.preventDefault();
+        const formData = new FormData(form);
+
+        fetch("{% url 'novo_servico' %}", {
+            method: "POST",
+            body: formData,
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                Swal.fire({
+                    icon: "success",
+                    title: "Consulta cadastrada com sucesso!",
+                    confirmButtonText: "Ok"
+                }).then(() => {
+                    if (data.whatsapp_url) {
+                        window.open(data.whatsapp_url, "_blank");
+                    }
+                    form.reset();
+                });
+            } else {
+                let msg = "Erro ao salvar a consulta.";
+                if (data.error) msg = data.error;
+                Swal.fire({
+                    icon: "error",
+                    title: msg,
+                    html: data.errors ? JSON.stringify(data.errors) : ""
+                });
+            }
+        })
+        .catch(error => {
+            Swal.fire({
+                icon: "error",
+                title: "Erro de comunicação com o servidor"
+            });
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block 'title' %}Lista de Médicos{% endblock %}
+
+{% block 'head' %}
+<!-- CSS específico desta página se necessário -->
+{% endblock %}
+
+{% block 'dashboard' %}
+<div class="container mt-4">
+    <h1>Lista de Médicos</h1>
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Nome Completo</th>
+                <th>Especialidade</th>
+                <th>E-mail</th>
+                <th>Celular</th>
+                <th>CRM</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for medico in medicos %}
+            <tr>
+                <td>{{ medico.nome }} {{ medico.sobrenome }}</td>
+                <td>{{ medico.especialidade }}</td>
+                <td>
+                    {% if medico.email %}
+                        <a href="mailto:{{ medico.email }}">{{ medico.email }}</a>
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+                <td>
+                    {% if medico.celular %}
+                        <a href="https://wa.me/55{{ medico.celular|cut:"-"|cut:" " }}" target="_blank">
+                            {{ medico.celular }}
+                        </a>
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+                <td>
+                    {{ medico.crm|default:"-" }}
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5">Nenhum médico cadastrado.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

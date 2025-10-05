@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Novo Agendamento{% endblock %}
+{% block dashboard %}
+<div class="home-content p-3">
+  <h3>Novo Agendamento</h3>
+  <form method="POST" action="{% url 'novo_agendamento' %}">
+    {% csrf_token %}
+    <div class="form-row">
+      <div class="form-group col-md-6">
+        <label>Paciente</label>
+        <select name="paciente" class="form-control" required>
+          <option value="">Selecione</option>
+          {% for p in pacientes %}
+            <option value="{{ p.id }}">{{ p.nome }} {{ p.sobrenome }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group col-md-6">
+        <label>Médico</label>
+        <select name="medico" class="form-control" required>
+          <option value="">Selecione</option>
+          {% for m in medicos %}
+            <option value="{{ m.id }}">{{ m.nome }} {{ m.sobrenome }} — {{ m.especialidade }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group col-md-4">
+        <label>Data</label>
+        <input type="date" name="data" class="form-control" required>
+      </div>
+      <div class="form-group col-md-4">
+        <label>Hora Início</label>
+        <input type="time" name="hora_inicio" class="form-control" required>
+      </div>
+      <div class="form-group col-md-4">
+        <label>Hora Fim</label>
+        <input type="time" name="hora_fim" class="form-control" required>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Observações</label>
+      <textarea name="observacoes" class="form-control" rows="3"></textarea>
+    </div>
+
+    <button class="btn btn-success">Agendar</button>
+    <a class="btn btn-secondary" href="{% url 'painel_consultas' %}">Cancelar</a>
+  </form>
+</div>
+{% endblock %}

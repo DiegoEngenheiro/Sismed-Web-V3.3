@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+
+{% block 'title' %}Dashboard{% endblock %}
+
+{% block 'dashboard' %}
+<div class="container mt-4 dashboard-interativo">
+
+    <h1 class="dashboard-title">📋 Painel de Consultas</h1>
+
+    <!-- Filtros -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <input type="text" id="filtro-cliente" class="form-control" placeholder="Filtrar por cliente...">
+        </div>
+        <div class="col-md-4">
+            <input type="text" id="filtro-medico" class="form-control" placeholder="Filtrar por médico...">
+        </div>
+        <div class="col-md-4">
+            <input type="date" id="filtro-data" class="form-control">
+        </div>
+    </div>
+
+    <!-- Consultas de Hoje -->
+    <div class="card section-card mb-4">
+        <div class="card-header bg-dark text-white">
+            <h4>📆 Consultas de Hoje (<span id="consultasHojeCount">{{ consultas_hoje|length }}</span>)</h4>
+            <small>{{ data_hoje_formatada }}</small>
+        </div>
+        <div class="card-body">
+            <table class="table table-hover table-dark table-sm" id="tabela-hoje">
+                <thead>
+                    <tr>
+                        <th>Cliente</th>
+                        <th>Médico</th>
+                        <th>Especialidade(s)</th>
+                        <th>Horário</th>
+                        <th>Local</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for consulta in consultas_hoje %}
+                    <tr data-date="{{ consulta.data_agendada|date:'Y-m-d' }}">
+                        <td>{{ consulta.cliente.nome }} {{ consulta.cliente.sobrenome }}</td>
+                        <td>{{ consulta.medico.nome }} {{ consulta.medico.sobrenome }}</td>
+                        <td>
+                            {% for cat in consulta.categoria_consulta.all %}
+                                {{ cat.get_titulo_display }}{% if not forloop.last %}, {% endif %}
+                            {% endfor %}
+                        </td>
+                        <td>{{ consulta.horario }}</td>
+                        <td>{{ consulta.local }}</td>
+                        <td>
+                            <button class="btn btn-sm btn-success btn-confirmar">✔️</button>
+                            <button class="btn btn-sm btn-danger btn-cancelar">❌</button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr class="no-data-row-hoje"><td colspan="6">Nenhuma consulta agendada para hoje.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Próximas Consultas -->
+    <div class="card section-card mb-4">
+        <div class="card-header bg-secondary text-white">
+            <h4>📅 Próximas Consultas (<span id="proximasCount">{{ proximas_consultas|length }}</span>)</h4>
+            <small>{{ data_hoje_formatada }}</small>
+        </div>
+        <div class="card-body">
+            <table class="table table-hover table-light table-sm" id="tabela-proximas">
+                <thead class="thead-light">
+                    <tr>
+                        <th>Data</th>
+                        <th>Cliente</th>
+                        <th>Médico</th>
+                        <th>Especialidade(s)</th>
+                        <th>Horário</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for consulta in proximas_consultas %}
+                    <tr data-date="{{ consulta.data_agendada|date:'Y-m-d' }}">
+                        <td>{{ consulta.data_agendada|date:"l, d/m/Y" }}</td>
+                        <td>{{ consulta.cliente.nome }} {{ consulta.cliente.sobrenome }}</td>
+                        <td>{{ consulta.medico.nome }} {{ consulta.medico.sobrenome }}</td>
+                        <td>
+                            {% for cat in consulta.categoria_consulta.all %}
+                                {{ cat.get_titulo_display }}{% if not forloop.last %}, {% endif %}
+                            {% endfor %}
+                        </td>
+                        <td>{{ consulta.horario }}</td>
+                        <td>
+                            <button class="btn btn-sm btn-warning btn-reagendar">🔄</button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr class="no-data-row-proximas"><td colspan="6">Nenhuma consulta futura cadastrada.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- SweetAlert2 -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const filtroData = document.getElementById("filtro-data");
+    const tbodyHoje = document.querySelector("#tabela-hoje tbody");
+    const tbodyProximas = document.querySelector("#tabela-proximas tbody");
+
+    const originalHojeHTML = tbodyHoje.innerHTML;
+    const originalProximasHTML = tbodyProximas.innerHTML;
+
+    function atualizarContadores() {
+        const contarVisiveis = (tbody, noDataClass) => {
+            const rows = Array.from(tbody.querySelectorAll("tr"));
+            return rows.filter(r => r.style.display !== "none" && !r.classList.contains(noDataClass)).length;
+        };
+
+        document.getElementById("consultasHojeCount").textContent =
+            contarVisiveis(tbodyHoje, "no-data-row-hoje");
+
+        document.getElementById("proximasCount").textContent =
+            contarVisiveis(tbodyProximas, "no-data-row-proximas");
+    }
+
+    function restaurarTabelas() {
+        tbodyHoje.innerHTML = originalHojeHTML;
+        tbodyProximas.innerHTML = originalProximasHTML;
+    }
+
+    filtroData.addEventListener("change", function () {
+        const selected = this.value;
+        restaurarTabelas();
+
+        if (!selected) {
+            atualizarContadores();
+            return;
+        }
+
+        let encontrouHoje = false;
+        let encontrouProx = false;
+
+        const selectedDateObj = new Date(selected);
+
+        // Filtra consultas de hoje por data exata
+        Array.from(tbodyHoje.querySelectorAll("tr")).forEach(row => {
+            const rowDate = row.getAttribute('data-date') || "";
+            if (rowDate === selected) {
+                row.style.display = "";
+                encontrouHoje = true;
+            } else {
+                row.style.display = "none";
+            }
+        });
+
+        // Filtra próximas consultas por data >= selecionada
+        Array.from(tbodyProximas.querySelectorAll("tr")).forEach(row => {
+            const rowDate = row.getAttribute('data-date') || "";
+            const rowDateObj = new Date(rowDate);
+            if (rowDateObj >= selectedDateObj) {
+                row.style.display = "";
+                encontrouProx = true;
+            } else {
+                row.style.display = "none";
+            }
+        });
+
+        if (!encontrouHoje && !encontrouProx) {
+            Swal.fire({
+                icon: "info",
+                title: "Nenhuma consulta encontrada",
+                text: "Não há consultas agendadas para a data selecionada.",
+                timer: 2500,
+                showConfirmButton: false
+            });
+        }
+
+        atualizarContadores();
+    });
+
+    filtroData.addEventListener("input", function () {
+        if (!this.value) {
+            restaurarTabelas();
+            atualizarContadores();
+        }
+    });
+
+    atualizarContadores();
+});
+</script>
+
+{% endblock %}

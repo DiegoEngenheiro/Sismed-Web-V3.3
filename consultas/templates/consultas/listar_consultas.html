@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block 'title' %}Lista de Consultas{% endblock %}
+
+{% block 'dashboard' %}
+<div class="container mt-4">
+    <h1>Consultas</h1>
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Paciente</th>
+                <th>Médico</th>
+                <th>Data</th>
+                <th>Horário</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for consulta in consultas %}
+            <tr>
+                <td>{{ consulta.paciente }}</td>
+                <td>{{ consulta.medico.nome }} {{ consulta.medico.sobrenome }} - CRM/SP {{ consulta.medico.crm }}</td>
+                <td>{{ consulta.inicio|date:"d/m/Y" }}</td>
+                <td>{{ consulta.inicio|time:"H:i" }} - {{ consulta.fim|time:"H:i" }}</td>
+                <td>{{ consulta.status }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="5">Nenhuma consulta cadastrada.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

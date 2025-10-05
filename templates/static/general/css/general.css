@@ -1,0 +1,46 @@
+:root{
+     
+    --main-color: #FF3847;
+    --dark-color: #1b1f27;
+    --light-color: #ffc27f;
+    --contrast-color: #f88863;
+    --differential-color: #ffe29a;
+
+}
+
+.dashboard-title {
+  font-size: 32px;
+  font-weight: 600;
+  color: #ffffff;
+  margin-bottom: 30px;
+  border-bottom: 2px solid #00b894;
+  padding-bottom: 10px;
+}
+
+.metric-card {
+  border-radius: 10px;
+  box-shadow: 0 0 10px rgba(0,0,0,0.3);
+}
+
+.metric-value {
+  font-size: 2rem;
+  font-weight: bold;
+}
+
+.section-card {
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 0 10px rgba(0,0,0,0.2);
+}
+
+.table th, .table td {
+  vertical-align: middle;
+}
+
+.section-card .table-light td,
+.section-card .table-light th {
+  color: #212529; /* texto escuro */
+  background-color: #f8f9fa; /* fundo claro */
+}
+
+

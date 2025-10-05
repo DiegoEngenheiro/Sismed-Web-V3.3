@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block 'head' %}
+<link rel="stylesheet" href="{% static 'clientes/css/clientes.css' %}">
+<link rel="stylesheet" href="{% static 'servicos/css/listar_servico.css' %}">
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+{% endblock %}
+
+{% block 'dashboard' %}
+<br><br>
+
+<!-- Campo CSRF para uso no JS -->
+<input type="hidden" id="csrf_token" value="{{ csrf_token }}">
+
+<!-- Filtro por mês e status -->
+<form method="GET" class="form-inline mb-3">
+    <label for="mes" class="mr-2"><strong>Filtrar por mês:</strong></label>
+    <input type="month" name="mes" id="mes" class="form-control mr-2"
+           value="{{ request.GET.mes|default:'' }}">
+
+    <label for="status" class="mr-2"><strong>Status:</strong></label>
+    <select name="status" id="status" class="form-control mr-2">
+        <option value="">Todos</option>
+        <option value="pendente" {% if request.GET.status == "pendente" %}selected{% endif %}>Pendente</option>
+        <option value="realizada" {% if request.GET.status == "realizada" %}selected{% endif %}>Realizada</option>
+        <option value="cancelada" {% if request.GET.status == "cancelada" %}selected{% endif %}>Cancelada</option>
+    </select>
+
+    <button type="submit" class="btn btn-primary">Filtrar</button>
+
+    {% if request.GET.mes or request.GET.status %}
+        <a href="{% url 'listar_servico' %}" class="btn btn-secondary ml-2">Limpar</a>
+    {% endif %}
+</form>
+
+<!-- Tabela de serviços -->
+<div class="container-fluid distanciamento">
+    <table class="table table-dark table-hover">
+        <thead>
+            <tr>
+                <th>Identificador</th>
+                <th>Especialidade</th>
+                <th>Cliente</th>
+                <th>Status</th>
+                <th>Preço total</th>
+                <th>Consulta</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for servico in servicos %}
+                <tr>
+                    <th><a href="{% url 'servico' servico.identificador %}">{{ servico.identificador }}</a></th>
+                    
+                    <!-- Especialidade do médico -->
+                    <td>
+                        {% if servico.medico %}
+                            {% if servico.medico.especialidade %}
+                                {{ servico.medico.especialidade }}
+                            {% else %}
+                                <span class="text-warning">Sem especialidade</span>
+                            {% endif %}
+                        {% else %}
+                            <span class="text-muted">Sem médico</span>
+                        {% endif %}
+                    </td>
+
+                    <td>{{ servico.cliente }}</td>
+                    <td>
+                        {% if servico.status == "realizada" %}
+                            <span class="badge badge-success">Realizada</span>
+                        {% elif servico.status == "cancelada" %}
+                            <span class="badge badge-danger">Cancelada</span>
+                        {% else %}
+                            <span class="badge badge-info">Pendente</span>
+                        {% endif %}
+                    </td>
+                    <td>R$ {{ servico.preco_total }}</td>
+                    <td>
+                        {% if servico.data_agendada and servico.horario and servico.medico %}
+                            📅 {{ servico.data_agendada|date:"d/m/Y" }} <br>
+                            ⏰ {{ servico.horario|time:"H:i" }} <br>
+                            👨‍⚕️ {{ servico.medico.nome }}
+                        {% else %}
+                            <span class="text-muted">Sem dados de consulta</span>
+                        {% endif %}
+                    </td>
+                    <td class="d-flex flex-column gap-1">
+                        <button class="btn btn-success btn-sm mb-1"
+                                onclick="atualizarStatus('{{ servico.identificador }}', 'realizada')">
+                            ✅ Confirmar
+                        </button>
+
+                        <button class="btn btn-danger btn-sm"
+                                onclick="atualizarStatus('{{ servico.identificador }}', 'cancelada')">
+                            ❌ Cancelar
+                        </button>
+
+                        <a href="{% url 'excluir_servico' servico.identificador %}"
+                           class="btn btn-secondary btn-sm mt-1">
+                           🗑 Excluir
+                        </a>
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="alert alert-info text-right mt-3">
+        <strong>Total de consultas realizadas:</strong> 
+        R$ {{ total_realizado|floatformat:2 }}
+    </div>
+</div>
+
+<!-- SweetAlert para mensagens do backend -->
+{% if messages %}
+<script>
+    {% for message in messages %}
+        Swal.fire({
+            icon: "{{ message.tags }}",
+            title: "{{ message }}",
+            confirmButtonText: "Ok",
+            timer: 3000
+        });
+    {% endfor %}
+</script>
+{% endif %}
+
+<script>
+    function atualizarStatus(identificador, novoStatus) {
+        const csrfToken = document.getElementById("csrf_token").value;
+
+        let statusLabel = (novoStatus === "realizada")
+            ? "Confirmar que a consulta foi realizada?"
+            : "Tem certeza que deseja cancelar esta consulta?";
+
+        Swal.fire({
+            title: statusLabel,
+            icon: (novoStatus === "realizada") ? "success" : "warning",
+            showCancelButton: true,
+            confirmButtonText: "Sim",
+            cancelButtonText: "Não"
+        }).then((result) => {
+            if (result.isConfirmed) {
+                fetch(`/servicos/atualizar_status/${identificador}/${novoStatus}/`, {
+                    method: "POST",
+                    headers: {
+                        "X-CSRFToken": csrfToken,
+                        "Content-Type": "application/json"
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        Swal.fire({
+                            icon: "success",
+                            title: "Status atualizado com sucesso!",
+                            timer: 2000,
+                            showConfirmButton: false
+                        }).then(() => window.location.reload());
+                    } else {
+                        Swal.fire({
+                            icon: "error",
+                            title: data.message || "Erro ao atualizar status"
+                        });
+                    }
+                })
+                .catch(() => {
+                    Swal.fire({
+                        icon: "error",
+                        title: "Erro de comunicação com o servidor"
+                    });
+                });
+            }
+        });
+    }
+</script>
+{% endblock %}

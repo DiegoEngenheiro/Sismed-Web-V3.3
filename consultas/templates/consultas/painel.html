@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block 'title' %}Painel de Relatórios{% endblock %}
+
+{% block 'dashboard' %}
+<div class="container mt-4">
+    <h1>Painel de Relatórios</h1>
+
+    <!-- Filtros -->
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <label for="grafico">Escolha o tipo de relatório:</label>
+            <select id="grafico" class="form-control" onchange="mostrarGrafico()">
+                <option value="">-- Selecione --</option>
+                <option value="consultas">📊 Volume de Consultas</option>
+                <option value="dinheiro">💰 Volume Financeiro</option>
+                <option value="especialidade">📈 % por Especialidade</option>
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label for="periodo">Filtrar por período (mês/ano):</label>
+            <input type="month" id="periodo" class="form-control" onchange="mostrarGrafico()">
+        </div>
+    </div>
+
+    <!-- Área do gráfico -->
+    <div id="grafico-container" class="mt-4" style="max-width: 1200px; margin: auto;"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+let meuGrafico = null;
+
+function mostrarGrafico() {
+    const tipo = document.getElementById("grafico").value;
+    const periodo = document.getElementById("periodo").value;
+    const container = document.getElementById("grafico-container");
+
+    if (!tipo) {
+        container.innerHTML = "";
+        return;
+    }
+
+    container.innerHTML = `<canvas id="meuGrafico"></canvas>`;
+    const ctx = document.getElementById("meuGrafico");
+
+    let url = "{% url 'get_dados_painel' %}?tipo=" + tipo;
+    if (periodo) url += "&periodo=" + periodo;
+
+    fetch(url)
+        .then(res => res.json())
+        .then(data => {
+            if (meuGrafico) meuGrafico.destroy();
+
+            meuGrafico = new Chart(ctx, {
+                type: tipo === "especialidade" ? "pie" : "bar",
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: tipo === "consultas" ? "Consultas" :
+                               tipo === "dinheiro" ? "Faturamento" :
+                               "% por Especialidade",
+                        data: data.valores,
+                        backgroundColor: [
+                            "#007bff","#28a745","#ffc107","#dc3545","#17a2b8","#6c757d",
+                            "#6610f2","#fd7e14","#20c997","#6f42c1","#e83e8c","#343a40"
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: tipo === "especialidade", position: 'right' },
+                        tooltip: { enabled: true }
+                    },
+                    layout: {
+                        padding: { top: 20, bottom: 20 }
+                    }
+                }
+            });
+        });
+}
+</script>
+{% endblock %}
